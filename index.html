@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="レシピ帳">
+<meta name="theme-color" content="#fbf6ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="robots" content="noindex, nofollow">
+<title>レシピ帳</title>
+<style>
+:root{
+  --bg:#fbf6ee; --card:#fff; --ink:#3a2e25; --sub:#8a7a6b; --line:#eee3d4;
+  --accent:#e07a3f; --accent2:#f6d9c4; --green:#5f9e6e; --pend:#c9a227;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+  font-size:16px;line-height:1.55}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 8px}
+.top{display:flex;align-items:center;gap:10px}
+h1{font-size:22px;margin:0;flex:1;letter-spacing:.05em}
+h1 span{color:var(--accent)}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.iconbtn:active{background:var(--accent2)}
+.search{margin-top:8px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:0 12px}
+.search input{flex:1;border:0;outline:0;background:none;padding:10px 0;font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);
+  font-size:14px;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.subrow{padding-top:4px}
+.chip.sub{font-size:13px;padding:4px 10px;background:transparent}
+.chip.sub.on{background:var(--ink);border-color:var(--ink);color:#fff}
+main{padding:6px 16px calc(env(safe-area-inset-bottom) + 96px)}
+.count{font-size:13px;color:var(--sub);margin:4px 2px 8px}
+.card{display:flex;gap:12px;background:var(--card);border-radius:var(--r);padding:12px;margin-bottom:10px;
+  box-shadow:0 1px 2px rgba(80,50,20,.06);border:1px solid var(--line);width:100%;text-align:left}
+.card:active{transform:scale(.99)}
+.thumb{flex:none;width:64px;height:64px;border-radius:12px;background:var(--accent2);display:grid;place-items:center;
+  font-size:30px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.cbody{flex:1;min-width:0}
+.ctitle{font-weight:700;font-size:16px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{font-size:13px;color:var(--sub);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tag{font-size:12px;padding:1px 8px;border-radius:999px;background:#f3ece2;color:#6b5a4b}
+.badge{font-size:12px;padding:1px 8px;border-radius:999px;color:#fff;background:var(--pend)}
+.badge.err{background:#c2563b}
+.fav{color:var(--accent)}
+.empty{text-align:center;color:var(--sub);padding:48px 12px}
+.fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);z-index:6;
+  width:62px;height:62px;border-radius:50%;background:var(--accent);color:#fff;font-size:32px;
+  box-shadow:0 6px 16px rgba(224,122,63,.45);display:grid;place-items:center}
+/* シート */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);
+  transition:transform .25s ease;padding:0 0 calc(env(safe-area-inset-bottom) + 40px)}
+.sheet.open{transform:none}
+.sbar{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;background:var(--bg);z-index:2}
+.sbar .grow{flex:1}
+.sec{padding:0 18px}
+.dtitle{font-size:22px;font-weight:800;line-height:1.35;margin:4px 0 6px}
+.dmeta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--sub);font-size:14px}
+.summary{margin:10px 0 0;font-size:15px}
+.linkbtn{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px 0 4px;padding:12px;border-radius:12px;
+  background:#fff;border:1px solid var(--line);font-weight:700;text-decoration:none;color:var(--ink)}
+h2{font-size:17px;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:5px;height:18px;border-radius:3px;background:var(--accent)}
+.box{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ing{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--line);width:100%;text-align:left;align-items:baseline}
+.ing:first-child{border-top:0}
+.ing .nm{flex:1}
+.ing .am{color:var(--sub);white-space:nowrap}
+.ing.done .nm,.ing.done .am{text-decoration:line-through;opacity:.45}
+.ing .ck{width:18px;height:18px;border-radius:5px;border:2px solid #d8c9b6;flex:none;align-self:center}
+.ing.done .ck{background:var(--green);border-color:var(--green)}
+.grp{padding:8px 14px 4px;font-size:13px;font-weight:700;color:var(--accent);background:#fdf8f2;border-top:1px solid var(--line)}
+.grp:first-child{border-top:0}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{position:relative;padding:12px 14px 12px 50px;border-top:1px solid var(--line);counter-increment:s}
+ol.steps li:first-child{border-top:0}
+ol.steps li::before{content:counter(s);position:absolute;left:14px;top:11px;width:26px;height:26px;border-radius:50%;
+  background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+ol.steps li.done{opacity:.45}
+ul.tips{margin:0;padding:10px 14px 10px 32px}
+ul.tips li{margin:3px 0}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;resize:vertical;font-size:16px}
+.row{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-weight:700}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.warn{color:#c2563b}
+.btn:disabled{opacity:.5}
+.tagpick{display:flex;flex-wrap:wrap;gap:6px}
+.note{font-size:13px;color:var(--sub);margin:6px 0}
+.field{margin-top:14px}
+.field label{display:block;font-weight:700;margin-bottom:6px}
+.urlrow{display:flex;gap:8px}
+.urlrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;font-size:16px}
+.small{padding:0 14px;flex:none}
+details{margin-top:14px}
+summary{font-weight:700;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:40;
+  background:#3a2e25;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.pendbox{background:#fff8e1;border:1px solid #f0dfa0;border-radius:var(--r);padding:12px 14px;margin-top:12px;font-size:14px}
+.pendbox.err{background:#fdecea;border-color:#f2c3b8}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>🍳 レシピ<span>帳</span></h1>
+    <button class="iconbtn" id="reload" aria-label="更新">↻</button>
+    <button class="iconbtn" id="setBtn" aria-label="設定">⚙</button>
+  </div>
+  <div class="search"><span>🔍</span><input id="q" type="search" placeholder="料理名・材料でさがす" autocomplete="off"></div>
+  <div class="chips" id="genres"></div>
+  <div class="chips subrow" id="chips"></div>
+</header>
+<main>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+</main>
+<button class="fab" id="addBtn" aria-label="レシピを追加">＋</button>
+
+<!-- 追加 -->
+<section class="sheet" id="addSheet">
+  <div class="sbar"><button class="iconbtn" data-close>✕</button><div class="grow"><b>レシピを追加</b></div></div>
+  <div class="sec">
+    <div class="field">
+      <label>URL（Instagram・YouTube・レシピサイト）</label>
+      <div class="urlrow">
+        <input id="addUrl" type="url" inputmode="url" placeholder="https://..." autocomplete="off">
+        <button class="btn small" id="pasteBtn">貼り付け</button>
+      </div>
+      <p class="note">貼って追加するだけで、あとで自動で「材料・手順」にまとめます（1日3回）。</p>
+    </div>
+    <details id="addMore">
+      <summary>うまく取れないときは、説明の文も貼る</summary>
+      <p class="note">Instagram のキャプションや、手書きのメモなど。URL なしでも追加できます。</p>
+      <textarea id="addText" placeholder="材料や作り方の文をここに貼る"></textarea>
+    </details>
+    <div class="row"><button class="btn primary" id="addSubmit">追加する</button></div>
+  </div>
+</section>
+
+<!-- くわしく -->
+<section class="sheet" id="detailSheet">
+  <div class="sbar">
+    <button class="iconbtn" data-close>‹</button>
+    <div class="grow"></div>
+    <button class="iconbtn" id="dFav" aria-label="お気に入り">☆</button>
+  </div>
+  <div class="sec" id="detail"></div>
+</section>
+
+<!-- 設定（鍵） -->
+<section class="sheet" id="setSheet">
+  <div class="sbar"><button class="iconbtn" data-close>✕</button><div class="grow"><b>設定</b></div></div>
+  <div class="sec">
+    <div class="field">
+      <label>鍵（GitHub のトークン）</label>
+      <div class="urlrow"><input id="tokIn" type="password" placeholder="github_pat_..." autocomplete="off"></div>
+      <p class="note">追加・メモ・★などの保存に使います。この端末の中だけに入り、ほかには送りません（GitHub 以外）。見るだけなら要りません。</p>
+      <p class="note" id="tokState"></p>
+    </div>
+    <div class="row"><button class="btn primary" id="tokSave">保存して確かめる</button><button class="btn warn" id="tokDel">消す</button></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ジャンル：1レシピに1つ（料理の種類）。タグ：いくつでも（使いみち・主な材料）
+const GENRES = [["ライス系","🍚"],["丼系","🍛"],["麺類","🍜"],["炒めもの","🥘"],["焼きもの","🍳"],["揚げもの","🍤"],["煮もの","🍲"],
+  ["餃子","🥟"],["鍋","♨️"],["スープ","🥣"],["サラダ・副菜","🥗"],["パン・粉もの","🍞"],["スイーツ","🍰"],["その他","🍽"]];
+const TAGS = ["主菜","副菜","作り置き","お弁当","子ども向け","時短","節約","おつまみ","レンジ","ワンパン",
+  "鶏肉","豚肉","牛肉","ひき肉","魚介","卵","豆腐","野菜"];
+const SRC = {instagram:"Instagram", youtube:"YouTube", web:"Web", text:"メモ"};
+
+let recipes = [];
+let filter = "all";   // ★・まとめ待ち・タグ
+let genre = "all";    // ジャンル
+let current = null;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+
+// ---- 保存先：GitHub のリポジトリの recipes.json ----
+// 見るだけなら公開ページの recipes.json を読む。追加・編集は「鍵」（GitHub のトークン）を入れた端末だけ。
+const REPO = "jitaku-kobo/recipe-book", FILE = "recipes.json";
+const LOCAL = ["127.0.0.1","localhost"].includes(location.hostname);
+const GH = LOCAL ? "/gh" : "https://api.github.com";       // パソコンの試しサーバーでは偽の GitHub を使う
+const token = () => localStorage.getItem("ghToken") || "";
+const b64enc = (str) => { const b = new TextEncoder().encode(str); let s=""; for (let i=0;i<b.length;i+=0x8000) s += String.fromCharCode(...b.subarray(i,i+0x8000)); return btoa(s); };
+const b64dec = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,"")), c => c.charCodeAt(0)));
+
+async function ghFetch(path, opt={}){
+  const res = await fetch(GH + path, {...opt, cache:"no-store", headers:{
+    "Accept":"application/vnd.github+json", "Authorization":"Bearer " + token(), "content-type":"application/json"}});
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw Object.assign(new Error(res.status===401 ? "鍵が正しくないか、期限切れです" : (data.message || ("エラー " + res.status))), {status:res.status});
+  return data;
+}
+async function readDb(){
+  if (!token()) {   // 鍵なし：公開ページから読む（反映は1分ほど遅れる）
+    const res = await fetch(FILE + "?v=" + Date.now(), {cache:"no-store"});
+    if (!res.ok) throw new Error("読み込めませんでした");
+    return {db: await res.json(), sha: null};
+  }
+  const f = await ghFetch(`/repos/${REPO}/contents/${FILE}?ref=main&t=${Date.now()}`);
+  return {db: JSON.parse(b64dec(f.content)), sha: f.sha};
+}
+// 最新を読み → 変更 → 保存。2人が同時に保存したときは読み直してやり直す
+async function mutate(message, fn){
+  if (!token()) throw Object.assign(new Error("追加・編集には鍵の設定が要ります（右上の ⚙）"), {status:403});
+  for (let i=0; i<4; i++) {
+    const {db, sha} = await readDb();
+    const out = fn(db);
+    const text = JSON.stringify(db, null, 1) + "\n";
+    try {
+      await ghFetch(`/repos/${REPO}/contents/${FILE}`, {method:"PUT", body: JSON.stringify({message, content: b64enc(text), sha, branch:"main"})});
+      return out;
+    } catch(e) { if (e.status !== 409 && e.status !== 422) throw e; await new Promise(r=>setTimeout(r, 600)); }
+  }
+  throw new Error("保存がぶつかりました。もう一度押してください");
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const sourceOf = (u) => !u ? "text" : /instagram\.com/.test(u) ? "instagram" : /youtube\.com|youtu\.be/.test(u) ? "youtube" : "web";
+function cleanUrl(raw){   // 追跡用の ?igsh= ?si= などを落とす（YouTube の ?v= は残す）
+  try { const u = new URL(raw.trim()); const v = u.searchParams.get("v"); u.search = v ? "?v=" + v : ""; u.hash = ""; return u.toString(); }
+  catch { return raw.trim(); }
+}
+const USER_FIELDS = ["title","genre","memo","tags","fav","made","rawText"];
+const nowIso = () => new Date().toISOString();
+
+// 画面からの呼び出し口（もとの API と同じ形）
+async function api(path, opt={}){
+  const method = opt.method || "GET";
+  const body = opt.body ? JSON.parse(opt.body) : {};
+  if (path === "/api/recipes" && method === "GET") return (await readDb()).db.recipes || [];
+  if (path === "/api/recipes" && method === "POST") {
+    const url = body.url ? cleanUrl(body.url) : "", rawText = (body.rawText||"").trim();
+    return mutate("レシピを追加", db => {
+      db.recipes = db.recipes || [];
+      const dup = url && db.recipes.find(r => r.url === url);
+      if (dup) throw Object.assign(new Error("このURLはもう入っています"), {status:409, data:{id:dup.id}});
+      const r = {id:newId(), url, source:sourceOf(url), rawText, title:"", status:"pending",
+                 createdAt:nowIso(), updatedAt:nowIso(), memo:"", tags:[], fav:false, made:0};
+      db.recipes.unshift(r); return r;
+    });
+  }
+  const m = path.match(/^\/api\/recipes\/([\w-]+)(\/retry)?$/);
+  if (m) {
+    const id = m[1];
+    const pick = (db) => { const r = (db.recipes||[]).find(x => x.id === id); if (!r) throw new Error("見つかりません（ほかの人が消したかも）"); return r; };
+    if (method === "DELETE") return mutate("レシピを削除", db => { pick(db); db.recipes = db.recipes.filter(x => x.id !== id); return {ok:true}; });
+    if (method === "PATCH") return mutate("メモ・タグなどを更新", db => { const r = pick(db); for (const k of USER_FIELDS) if (k in body) r[k] = body[k]; r.updatedAt = nowIso(); return r; });
+    if (method === "POST" && m[2]) return mutate("まとめ直し", db => { const r = pick(db); if (body.rawText) r.rawText = String(body.rawText); r.status = "pending"; r.error = ""; r.updatedAt = nowIso(); return r; });
+  }
+  throw new Error("not found");
+}
+
+async function load(){
+  try {
+    recipes = await api("/api/recipes");
+    localStorage.setItem("cache", JSON.stringify(recipes));
+  } catch(e) {
+    recipes = JSON.parse(localStorage.getItem("cache") || "[]");
+    toast("読み込めませんでした（前回の内容を表示）");
+  }
+  render();
+}
+
+function iconOf(r){
+  if (r.status === "pending") return "⏳";
+  const g = GENRES.find(([n]) => n === r.genre);
+  return g ? g[1] : "🍽";
+}
+function hostOf(u){ try { return new URL(u).hostname.replace(/^www\./,""); } catch { return ""; } }
+function titleOf(r){ return r.title || (r.status==="pending" ? (hostOf(r.url) || "メモ") + " のレシピ" : "（名前なし）"); }
+
+function matches(r, q){
+  if (!q) return true;
+  const hay = [r.title, r.genre, r.author, r.memo, r.summary, ...(r.tags||[]), ...(r.ingredients||[]).map(i=>i.name), r.rawText].join(" ").toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+
+function allGenres(){
+  // 決まったジャンル＋自分で足したジャンル
+  const extra = [...new Set(recipes.map(r=>r.genre).filter(g => g && !GENRES.some(([n])=>n===g)))].map(g=>[g,"🍽"]);
+  return [...GENRES.filter(([n])=>n!=="その他"), ...extra, ...GENRES.filter(([n])=>n==="その他")];
+}
+function renderChips(){
+  const cnt = {}; for (const r of recipes) if (r.genre) cnt[r.genre] = (cnt[r.genre]||0) + 1;
+  const gs = [["all","すべて"], ...allGenres().filter(([n])=>cnt[n]).map(([n,i])=>[n, `${i} ${n} ${cnt[n]}`])];
+  $("#genres").innerHTML = gs.map(([k,l]) => `<button class="chip ${genre===k?"on":""}" data-g="${esc(k)}">${esc(l)}</button>`).join("");
+  const used = new Set(recipes.flatMap(r => r.tags||[]));
+  const items = [["all","条件なし"],["fav","★ お気に入り"],["pending","⏳ まとめ待ち"], ...TAGS.filter(t=>used.has(t)).map(t=>[t,"#"+t])];
+  $("#chips").innerHTML = items.map(([k,l]) => `<button class="chip sub ${filter===k?"on":""}" data-f="${esc(k)}">${esc(l)}</button>`).join("");
+}
+
+function render(){
+  renderChips();
+  const q = $("#q").value.trim();
+  const list = recipes.filter(r => {
+    if (genre!=="all" && r.genre!==genre) return false;
+    if (filter==="fav" && !r.fav) return false;
+    if (filter==="pending" && r.status!=="pending" && r.status!=="error") return false;
+    if (!["all","fav","pending"].includes(filter) && !(r.tags||[]).includes(filter)) return false;
+    return matches(r, q);
+  });
+  $("#count").textContent = `${list.length} 件`;
+  if (!recipes.length) { $("#list").innerHTML = `<div class="empty">まだレシピがありません。<br>右下の ＋ から URL を貼ってください。</div>`; return; }
+  if (!list.length) { $("#list").innerHTML = `<div class="empty">見つかりませんでした</div>`; return; }
+  $("#list").innerHTML = list.map(r => {
+    const meta = [];
+    if (r.status==="pending") meta.push(`<span class="badge">まとめ待ち</span>`);
+    if (r.status==="error") meta.push(`<span class="badge err">取れませんでした</span>`);
+    if (r.genre) meta.push(esc(r.genre));
+    if (r.timeMin) meta.push(`⏱ ${esc(r.timeMin)}分`);
+    if (r.servings) meta.push(`👥 ${esc(r.servings)}`);
+    meta.push(esc(SRC[r.source]||""));
+    if (r.made) meta.push(`作った ${r.made}回`);
+    const thumb = r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${iconOf(r)}'))">` : iconOf(r);
+    return `<button class="card" data-id="${esc(r.id)}">
+      <div class="thumb">${thumb}</div>
+      <div class="cbody">
+        <div class="ctitle">${r.fav?'<span class="fav">★</span> ':""}${esc(titleOf(r))}</div>
+        <div class="meta">${meta.join("<span>·</span>")}</div>
+        <div class="tags">${(r.tags||[]).slice(0,4).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+      </div></button>`;
+  }).join("");
+}
+
+/* ---------- くわしく ---------- */
+let wakeLock = null;
+async function keepAwake(on){
+  try {
+    if (on && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+
+function openDetail(id){
+  current = recipes.find(r => r.id === id);
+  if (!current) return;
+  drawDetail();
+  open("#detailSheet");
+  keepAwake(true);
+}
+
+function drawDetail(){
+  const r = current;
+  $("#dFav").textContent = r.fav ? "★" : "☆";
+  $("#dFav").style.color = r.fav ? "var(--accent)" : "";
+  const meta = [];
+  if (r.author) meta.push(`👤 ${esc(r.author)}`);
+  if (r.servings) meta.push(`👥 ${esc(r.servings)}`);
+  if (r.timeMin) meta.push(`⏱ 約${esc(r.timeMin)}分`);
+
+  let body = `<div class="dtitle">${esc(titleOf(r))}</div><div class="dmeta">${meta.map(x=>`<span>${x}</span>`).join("")}</div>`;
+  if (r.summary) body += `<p class="summary">${esc(r.summary)}</p>`;
+  if (r.url) body += `<a class="linkbtn" href="${esc(r.url)}" target="_blank" rel="noopener">▶ 元の投稿を開く（${esc(SRC[r.source]||"Web")}）</a>`;
+
+  if (r.status === "pending") {
+    body += `<div class="pendbox">⏳ まとめ待ちです。次の整理（朝・昼・夜）で材料と手順が入ります。</div>`;
+  } else if (r.status === "error") {
+    body += `<div class="pendbox err">⚠ 内容を取れませんでした${r.error?`：${esc(r.error)}`:""}<br>下の「まとめ直す」から、説明の文を貼ってください。</div>`;
+  }
+
+  const ings = r.ingredients || [];
+  if (ings.length) {
+    let last = null, rows = "";
+    for (const [i,g] of ings.entries()) {
+      if (g.group && g.group !== last) { rows += `<div class="grp">${esc(g.group)}</div>`; last = g.group; }
+      rows += `<button class="ing" data-i="${i}"><span class="ck"></span><span class="nm">${esc(g.name)}</span><span class="am">${esc(g.amount||"")}</span></button>`;
+    }
+    body += `<h2>材料</h2><div class="box">${rows}</div><p class="note">タップで ✓（用意したもの）</p>`;
+  }
+  if ((r.steps||[]).length) body += `<h2>作り方</h2>${r.stepsGuessed?`<div class="pendbox">⚠ 元の投稿に作り方の文がなかったので、材料から組み立てた<b>推定の手順</b>です。火加減や順番は動画で確かめてください。</div><div style="height:8px"></div>`:""}<div class="box"><ol class="steps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div><p class="note">タップで済みにできます</p>`;
+  if ((r.tips||[]).length) body += `<h2>コツ・アレンジ</h2><div class="box"><ul class="tips">${r.tips.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>`;
+
+  body += `<h2>わが家メモ</h2><textarea id="memo" placeholder="例：辛さ控えめ、砂糖は半分でOK">${esc(r.memo||"")}</textarea><p class="note">※ このページは誰でも見られます。名前・家族・住所など個人のことは書かないでください。</p>`;
+  body += `<h2>ジャンル</h2><div class="tagpick">${allGenres().map(([n,i])=>`<button class="chip ${r.genre===n?"on":""}" data-genre="${esc(n)}">${i} ${esc(n)}</button>`).join("")}<button class="chip" data-genre="+">＋ 新しいジャンル</button></div>`;
+  body += `<h2>タグ</h2><div class="tagpick">${TAGS.map(t=>`<button class="chip ${(r.tags||[]).includes(t)?"on":""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
+  body += `<div class="row"><button class="btn primary" id="madeBtn">🍽 作った！${r.made?`（${r.made}回）`:""}</button></div>`;
+  body += `<details><summary>まとめ直す・削除</summary>
+    <p class="note">内容がおかしい・取れなかったときは、説明の文を貼ってまとめ直せます。</p>
+    <textarea id="retryText" placeholder="材料や作り方の文（空でもOK）">${esc(r.rawText||"")}</textarea>
+    <div class="row"><button class="btn" id="retryBtn">まとめ直す</button><button class="btn warn" id="delBtn">削除</button></div>
+  </details>`;
+  $("#detail").innerHTML = body;
+}
+
+async function patch(fields){
+  const r = current;
+  Object.assign(r, fields);
+  try { Object.assign(r, await api(`/api/recipes/${r.id}`, {method:"PATCH", body:JSON.stringify(fields)})); }
+  catch(e){ toast(e.message || "保存できませんでした"); }
+  render();
+}
+
+/* ---------- 追加 ---------- */
+async function submitAdd(){
+  const url = $("#addUrl").value.trim();
+  const rawText = $("#addText").value.trim();
+  if (!url && !rawText) { toast("URL か文を入れてください"); return; }
+  if (url && !/^https?:\/\//.test(url)) { toast("URL は https:// から始まるものを"); return; }
+  $("#addSubmit").disabled = true;
+  try {
+    const r = await api("/api/recipes", {method:"POST", body:JSON.stringify({url, rawText})});
+    recipes.unshift(r);
+    $("#addUrl").value = ""; $("#addText").value = ""; $("#addMore").open = false;
+    close("#addSheet"); render(); toast("追加しました。あとでまとめます");
+  } catch(e) {
+    toast(e.message);
+    if (e.status === 409 && e.data?.id) { close("#addSheet"); openDetail(e.data.id); }
+  } finally { $("#addSubmit").disabled = false; }
+}
+
+/* ---------- シートの開け閉め ---------- */
+function open(sel){ $(sel).classList.add("open"); $(sel).scrollTop = 0; document.body.style.overflow="hidden"; }
+function close(sel){ $(sel).classList.remove("open"); document.body.style.overflow=""; if (sel==="#detailSheet") keepAwake(false); }
+
+/* ---------- 設定 ---------- */
+function openSettings(){
+  $("#tokIn").value = "";
+  $("#tokState").textContent = token() ? "✅ この端末には鍵が入っています" : "まだ鍵が入っていません（見るだけの状態）";
+  open("#setSheet");
+}
+$("#setBtn").addEventListener("click", openSettings);
+$("#tokSave").addEventListener("click", async () => {
+  const t = $("#tokIn").value.trim(); if (!t) { toast("鍵を貼ってください"); return; }
+  const old = token(); localStorage.setItem("ghToken", t);
+  try { const r = await ghFetch(`/repos/${REPO}`); if (!r.permissions?.push && !LOCAL) throw new Error("この鍵では書き込めません");
+        close("#setSheet"); toast("鍵を確かめました"); load(); }
+  catch(e) { if (old) localStorage.setItem("ghToken", old); else localStorage.removeItem("ghToken"); $("#tokState").textContent = "❌ " + e.message; }
+});
+$("#tokDel").addEventListener("click", () => { if (confirm("この端末から鍵を消しますか？")) { localStorage.removeItem("ghToken"); openSettings(); } });
+
+/* ---------- 操作 ---------- */
+$("#genres").addEventListener("click", e => { const b=e.target.closest("[data-g]"); if(!b) return; genre=b.dataset.g; render(); });
+$("#chips").addEventListener("click", e => { const b=e.target.closest("[data-f]"); if(!b) return; filter=b.dataset.f; render(); });
+$("#q").addEventListener("input", render);
+$("#list").addEventListener("click", e => { const c=e.target.closest(".card"); if(c) openDetail(c.dataset.id); });
+$("#reload").addEventListener("click", async () => { await load(); toast("最新にしました"); });
+$("#addBtn").addEventListener("click", () => { if (!token()) { openSettings(); toast("先に鍵を入れてください"); return; } open("#addSheet"); });
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => close("#" + b.closest(".sheet").id)));
+$("#pasteBtn").addEventListener("click", async () => {
+  try { const t = (await navigator.clipboard.readText()).trim(); const m = t.match(/https?:\/\/\S+/);
+        if (m) $("#addUrl").value = m[0]; else if (t) { $("#addText").value = t; $("#addMore").open = true; } }
+  catch { toast("長押しして「ペースト」で貼ってください"); $("#addUrl").focus(); }
+});
+$("#addSubmit").addEventListener("click", submitAdd);
+$("#dFav").addEventListener("click", () => { if(current){ patch({fav:!current.fav}); drawDetail(); } });
+$("#detail").addEventListener("click", async e => {
+  const ing = e.target.closest(".ing"); if (ing) { ing.classList.toggle("done"); return; }
+  const li = e.target.closest("ol.steps li"); if (li) { li.classList.toggle("done"); return; }
+  const gb = e.target.closest("[data-genre]");
+  if (gb) {
+    let g = gb.dataset.genre;
+    if (g === "+") { g = (prompt("新しいジャンルの名前（例：粉もの、カレー）") || "").trim(); if (!g) return; }
+    await patch({genre:g}); drawDetail(); return;
+  }
+  const tg = e.target.closest("[data-tag]");
+  if (tg) { const t=tg.dataset.tag; const tags=new Set(current.tags||[]); tags.has(t)?tags.delete(t):tags.add(t); await patch({tags:[...tags]}); drawDetail(); return; }
+  if (e.target.id === "madeBtn") { await patch({made:(current.made||0)+1}); drawDetail(); toast("おつかれさまでした！"); return; }
+  if (e.target.id === "retryBtn") {
+    try { Object.assign(current, await api(`/api/recipes/${current.id}/retry`, {method:"POST", body:JSON.stringify({rawText:$("#retryText").value})}));
+          render(); drawDetail(); toast("まとめ待ちに戻しました"); } catch(err){ toast(err.message); }
+    return;
+  }
+  if (e.target.id === "delBtn") {
+    if (!confirm("このレシピを削除しますか？")) return;
+    try { await api(`/api/recipes/${current.id}`, {method:"DELETE"}); recipes = recipes.filter(r=>r.id!==current.id); close("#detailSheet"); render(); toast("削除しました"); }
+    catch(err){ toast(err.message); }
+  }
+});
+$("#detail").addEventListener("focusout", e => { if (e.target.id==="memo" && e.target.value !== (current.memo||"")) { patch({memo:e.target.value}); toast("メモを保存しました"); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState==="visible") { if ($("#detailSheet").classList.contains("open")) keepAwake(true); load(); } });
+
+load();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0dfe81b4d3fd4384960cbb2185b3362d"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
