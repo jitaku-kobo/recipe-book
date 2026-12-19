@@ -113,6 +113,9 @@ summary{font-weight:700;color:var(--sub)}
 .toast.show{opacity:1}
 .pendbox{background:#fff8e1;border:1px solid #f0dfa0;border-radius:var(--r);padding:12px 14px;margin-top:12px;font-size:14px}
 .pendbox.err{background:#fdecea;border-color:#f2c3b8}
+.hero{margin:0 -18px 12px;aspect-ratio:4/3;background:var(--accent2);overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.photorow{display:flex;gap:10px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -177,6 +180,7 @@ summary{font-weight:700;color:var(--sub)}
   </div>
 </section>
 
+<input type="file" id="photoIn" accept="image/*" hidden>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -235,13 +239,42 @@ async function mutate(message, fn){
   }
   throw new Error("保存がぶつかりました。もう一度押してください");
 }
+// 写真など recipes.json 以外のファイル（あれば上書き、なければ新規）
+async function ghSha(path){
+  try { return (await ghFetch(`/repos/${REPO}/contents/${path}?ref=main&t=${Date.now()}`)).sha; }
+  catch(e){ if (e.status === 404) return null; throw e; }
+}
+async function ghPutFile(path, b64, message){
+  const sha = await ghSha(path);
+  await ghFetch(`/repos/${REPO}/contents/${path}`, {method:"PUT", body: JSON.stringify({message, content:b64, branch:"main", ...(sha?{sha}:{})})});
+}
+async function ghDeleteFile(path, message){
+  const sha = await ghSha(path); if (!sha) return;
+  await ghFetch(`/repos/${REPO}/contents/${path}`, {method:"DELETE", body: JSON.stringify({message, sha, branch:"main"})});
+}
+// 写真を長い辺 1000px の JPEG にする（位置情報などの付加情報もここで消える）
+async function shrinkPhoto(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error("この写真は読めませんでした")); i.src = url; });
+    const k = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.82);
+  } finally { URL.revokeObjectURL(url); }
+}
+const photoPath = (r) => (r.photo || "").split("?")[0];
+const localPics = {};   // 載せた直後は公開ページに出るまで1分ほどかかるので、その間はこの端末の写真を出す
+const picOf = (r) => localPics[r.id] || r.photo || r.thumb || "";
+
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const sourceOf = (u) => !u ? "text" : /instagram\.com/.test(u) ? "instagram" : /youtube\.com|youtu\.be/.test(u) ? "youtube" : "web";
 function cleanUrl(raw){   // 追跡用の ?igsh= ?si= などを落とす（YouTube の ?v= は残す）
   try { const u = new URL(raw.trim()); const v = u.searchParams.get("v"); u.search = v ? "?v=" + v : ""; u.hash = ""; return u.toString(); }
   catch { return raw.trim(); }
 }
-const USER_FIELDS = ["title","genre","memo","tags","fav","made","rawText"];
+const USER_FIELDS = ["title","genre","memo","tags","fav","made","rawText","photo"];
 const nowIso = () => new Date().toISOString();
 
 // 画面からの呼び出し口（もとの API と同じ形）
@@ -264,7 +297,12 @@ async function api(path, opt={}){
   if (m) {
     const id = m[1];
     const pick = (db) => { const r = (db.recipes||[]).find(x => x.id === id); if (!r) throw new Error("見つかりません（ほかの人が消したかも）"); return r; };
-    if (method === "DELETE") return mutate("レシピを削除", db => { pick(db); db.recipes = db.recipes.filter(x => x.id !== id); return {ok:true}; });
+    if (method === "DELETE") {
+      let photo = "";
+      const out = await mutate("レシピを削除", db => { photo = (pick(db).photo || "").split("?")[0]; db.recipes = db.recipes.filter(x => x.id !== id); return {ok:true}; });
+      if (photo) ghDeleteFile(photo, "写真を削除").catch(() => {});
+      return out;
+    }
     if (method === "PATCH") return mutate("メモ・タグなどを更新", db => { const r = pick(db); for (const k of USER_FIELDS) if (k in body) r[k] = body[k]; r.updatedAt = nowIso(); return r; });
     if (method === "POST" && m[2]) return mutate("まとめ直し", db => { const r = pick(db); if (body.rawText) r.rawText = String(body.rawText); r.status = "pending"; r.error = ""; r.updatedAt = nowIso(); return r; });
   }
@@ -332,7 +370,7 @@ function render(){
     if (r.servings) meta.push(`👥 ${esc(r.servings)}`);
     meta.push(esc(SRC[r.source]||""));
     if (r.made) meta.push(`作った ${r.made}回`);
-    const thumb = r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${iconOf(r)}'))">` : iconOf(r);
+    const thumb = picOf(r) ? `<img src="${esc(picOf(r))}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${iconOf(r)}'))">` : iconOf(r);
     return `<button class="card" data-id="${esc(r.id)}">
       <div class="thumb">${thumb}</div>
       <div class="cbody">
@@ -369,7 +407,8 @@ function drawDetail(){
   if (r.servings) meta.push(`👥 ${esc(r.servings)}`);
   if (r.timeMin) meta.push(`⏱ 約${esc(r.timeMin)}分`);
 
-  let body = `<div class="dtitle">${esc(titleOf(r))}</div><div class="dmeta">${meta.map(x=>`<span>${x}</span>`).join("")}</div>`;
+  let body = picOf(r) ? `<div class="hero"><img src="${esc(picOf(r))}" alt="" onerror="this.parentNode.remove()"></div>` : "";
+  body += `<div class="dtitle">${esc(titleOf(r))}</div><div class="dmeta">${meta.map(x=>`<span>${x}</span>`).join("")}</div>`;
   if (r.summary) body += `<p class="summary">${esc(r.summary)}</p>`;
   if (r.url) body += `<a class="linkbtn" href="${esc(r.url)}" target="_blank" rel="noopener">▶ 元の投稿を開く（${esc(SRC[r.source]||"Web")}）</a>`;
 
@@ -391,6 +430,8 @@ function drawDetail(){
   if ((r.steps||[]).length) body += `<h2>作り方</h2>${r.stepsGuessed?`<div class="pendbox">⚠ 元の投稿に作り方の文がなかったので、材料から組み立てた<b>推定の手順</b>です。火加減や順番は動画で確かめてください。</div><div style="height:8px"></div>`:""}<div class="box"><ol class="steps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div><p class="note">タップで済みにできます</p>`;
   if ((r.tips||[]).length) body += `<h2>コツ・アレンジ</h2><div class="box"><ul class="tips">${r.tips.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>`;
 
+  body += `<h2>写真</h2><div class="photorow"><button class="btn" id="photoBtn">📷 ${r.photo ? "写真を変える" : "写真を載せる"}</button>${r.photo ? `<button class="btn warn" id="photoDel">写真を外す</button>` : ""}</div>
+    <p class="note">作った料理を撮って載せると、一覧のアイコンになります。${r.thumb ? "元の投稿の写真より優先されます。" : ""}このページは誰でも見られるので、顔や家の中が写らないように。</p>`;
   body += `<h2>わが家メモ</h2><textarea id="memo" placeholder="例：辛さ控えめ、砂糖は半分でOK">${esc(r.memo||"")}</textarea><p class="note">※ このページは誰でも見られます。名前・家族・住所など個人のことは書かないでください。</p>`;
   body += `<h2>ジャンル</h2><div class="tagpick">${allGenres().map(([n,i])=>`<button class="chip ${r.genre===n?"on":""}" data-genre="${esc(n)}">${i} ${esc(n)}</button>`).join("")}<button class="chip" data-genre="+">＋ 新しいジャンル</button></div>`;
   body += `<h2>タグ</h2><div class="tagpick">${TAGS.map(t=>`<button class="chip ${(r.tags||[]).includes(t)?"on":""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
@@ -463,6 +504,20 @@ $("#pasteBtn").addEventListener("click", async () => {
   catch { toast("長押しして「ペースト」で貼ってください"); $("#addUrl").focus(); }
 });
 $("#addSubmit").addEventListener("click", submitAdd);
+$("#photoIn").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = ""; const r = current;
+  if (!file || !r) return;
+  try {
+    toast("写真を小さくしています…");
+    const dataUrl = await shrinkPhoto(file);
+    toast("写真を保存しています…");
+    const path = `photos/${r.id}.jpg`;
+    await ghPutFile(path, dataUrl.split(",")[1], "写真を載せる");
+    localPics[r.id] = dataUrl;
+    await patch({photo: `${path}?v=${Date.now().toString(36)}`});
+    if (current === r) drawDetail(); toast("写真を載せました");
+  } catch(err){ toast(err.message || "写真を保存できませんでした"); }
+});
 $("#dFav").addEventListener("click", () => { if(current){ patch({fav:!current.fav}); drawDetail(); } });
 $("#detail").addEventListener("click", async e => {
   const ing = e.target.closest(".ing"); if (ing) { ing.classList.toggle("done"); return; }
@@ -475,6 +530,12 @@ $("#detail").addEventListener("click", async e => {
   }
   const tg = e.target.closest("[data-tag]");
   if (tg) { const t=tg.dataset.tag; const tags=new Set(current.tags||[]); tags.has(t)?tags.delete(t):tags.add(t); await patch({tags:[...tags]}); drawDetail(); return; }
+  if (e.target.id === "photoBtn") { if (!token()) { openSettings(); toast("写真を載せるには鍵が要ります"); return; } $("#photoIn").click(); return; }
+  if (e.target.id === "photoDel") {
+    if (!confirm("写真を外しますか？")) return;
+    const path = photoPath(current); delete localPics[current.id];
+    await patch({photo:""}); drawDetail(); ghDeleteFile(path, "写真を外す").catch(() => {}); toast("写真を外しました"); return;
+  }
   if (e.target.id === "madeBtn") { await patch({made:(current.made||0)+1}); drawDetail(); toast("おつかれさまでした！"); return; }
   if (e.target.id === "retryBtn") {
     try { Object.assign(current, await api(`/api/recipes/${current.id}/retry`, {method:"POST", body:JSON.stringify({rawText:$("#retryText").value})}));
