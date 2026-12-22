@@ -1,6 +1,20 @@
 {
  "recipes": [
   {
+   "id": "mxybqpf4vdy9",
+   "url": "https://youtube.com/shorts/dzWorY9knAE",
+   "source": "youtube",
+   "rawText": "",
+   "title": "",
+   "status": "pending",
+   "createdAt": "2026-12-22T06:29:58.960Z",
+   "updatedAt": "2026-12-22T06:29:58.961Z",
+   "memo": "",
+   "tags": [],
+   "fav": false,
+   "made": 0
+  },
+  {
    "id": "mxu2zmi5twea",
    "url": "https://youtu.be/L_4qbjJZwz8",
    "source": "youtube",
