@@ -5,14 +5,124 @@
    "url": "https://youtube.com/shorts/dzWorY9knAE",
    "source": "youtube",
    "rawText": "",
-   "title": "",
-   "status": "pending",
+   "title": "夏野菜のガパオ風ライス",
+   "status": "done",
    "createdAt": "2026-12-22T06:29:58.960Z",
-   "updatedAt": "2026-12-22T06:29:58.961Z",
+   "updatedAt": "2026-12-26T14:26:14Z",
    "memo": "",
-   "tags": [],
+   "tags": [
+    "主菜",
+    "鶏肉",
+    "ひき肉",
+    "卵",
+    "野菜"
+   ],
    "fav": false,
-   "made": 0
+   "made": 0,
+   "genre": "ライス系",
+   "author": "ゆかごはん（YouTube）",
+   "servings": "2人分",
+   "timeMin": 20,
+   "summary": "ナンプラーなしで作る、なす・ズッキーニ・トマト入りのガパオ風ライス。",
+   "ingredients": [
+    {
+     "name": "ごはん",
+     "amount": "2膳分"
+    },
+    {
+     "name": "鶏ももひき肉",
+     "amount": "180g"
+    },
+    {
+     "name": "玉ねぎ",
+     "amount": "1/2個"
+    },
+    {
+     "name": "刻みにんにく",
+     "amount": "小さじ1"
+    },
+    {
+     "name": "なす",
+     "amount": "1本"
+    },
+    {
+     "name": "ズッキーニ",
+     "amount": "1/2本"
+    },
+    {
+     "name": "トマト",
+     "amount": "小1個"
+    },
+    {
+     "name": "バジルの葉",
+     "amount": "ひとつかみ"
+    },
+    {
+     "name": "塩",
+     "amount": "少々"
+    },
+    {
+     "name": "オイスターソース",
+     "amount": "大さじ1",
+     "group": "調味料"
+    },
+    {
+     "name": "しょうゆ",
+     "amount": "小さじ2",
+     "group": "調味料"
+    },
+    {
+     "name": "砂糖",
+     "amount": "小さじ1",
+     "group": "調味料"
+    },
+    {
+     "name": "鶏ガラスープの素",
+     "amount": "小さじ1/2",
+     "group": "調味料"
+    },
+    {
+     "name": "ブラックペッパー",
+     "amount": "少々",
+     "group": "調味料"
+    },
+    {
+     "name": "ごま油",
+     "amount": "小さじ1",
+     "group": "調味料"
+    },
+    {
+     "name": "卵",
+     "amount": "2個",
+     "group": "目玉焼き"
+    },
+    {
+     "name": "塩・こしょう",
+     "amount": "少々",
+     "group": "目玉焼き"
+    },
+    {
+     "name": "水",
+     "amount": "少々",
+     "group": "目玉焼き"
+    }
+   ],
+   "steps": [
+    "玉ねぎはみじん切り、なすとズッキーニは小さめに切る。トマトは角切りにする",
+    "フライパンにごま油とにんにくを入れて中火で熱し、香りが出たら玉ねぎをしんなりするまで炒める",
+    "ひき肉を加え、色が変わるまで炒める",
+    "なすとズッキーニ、塩を加え、油をからめながら炒める",
+    "ごま油以外の調味料を加えて全体になじませる",
+    "火を止める直前にトマトとバジルを加え、さっと混ぜる",
+    "ごはんに具をのせ、目玉焼きを添える"
+   ],
+   "tips": [
+    "にんにくの量は好みで調整する",
+    "トマトは湯むきしなくてよい"
+   ],
+   "thumb": "https://i.ytimg.com/vi/dzWorY9knAE/hqdefault.jpg",
+   "stepsGuessed": false,
+   "organizedAt": "2026-12-26T14:26:14Z"
   },
   {
    "id": "mxu2zmi5twea",
